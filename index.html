@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WhatsApp Mega - Qrup və Durum (Yenilənmiş)</title>
+    <style>
+        :root { --main-color: #008069; --btn-color: #00a884; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background: #efeae2; display: flex; height: 100vh; color: #111b21; }
+        
+        /* Giriş Ekranı */
+        #login-screen { position: fixed; top:0; left:0; width:100%; height:100%; background: var(--main-color); display:flex; justify-content:center; align-items:center; z-index:999; }
+        .login-box { background:white; padding:30px; border-radius:10px; text-align:center; box-shadow:0 4px 10px rgba(0,0,0,0.2); width:90%; max-width:360px; }
+        .login-box h2 { color: var(--main-color); margin-bottom:20px; }
+        .login-box input { width:100%; padding:12px; margin-bottom:15px; border:1px solid #ccc; border-radius:25px; text-align:center; font-size:16px; outline:none; }
+        .login-box button { width:100%; padding:12px; background: var(--btn-color); color:white; border:none; border-radius:25px; font-size:16px; font-weight:bold; cursor:pointer; }
+
+        /* Əsas İnterfeys */
+        #app-container { display: flex; width: 100%; height: 100%; }
+        
+        /* Sol Panel */
+        #side-panel { width: 30%; min-width: 300px; background: white; border-right: 1px solid #e9edef; display: flex; flex-direction: column; }
+        header { background: #f0f2f5; padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; font-weight: bold; border-bottom: 1px solid #e9edef; }
+        .header-left { display: flex; align-items: center; gap: 10px; }
+        .avatar-img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: #ccc; border: 1px solid #ddd; }
+        .header-right { display: flex; gap: 15px; font-size: 18px; cursor: pointer; }
+        
+        /* TAB Düymələri */
+        .tab-bar { display: flex; background: #f0f2f5; border-bottom: 1px solid #e9edef; }
+        .tab-btn { flex: 1; padding: 12px; text-align: center; cursor: pointer; font-weight: bold; color: #667781; border-bottom: 3px solid transparent; }
+        .tab-btn.active { color: var(--main-color); border-bottom-color: var(--main-color); }
+
+        .panel-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .sub-panel { display: none; flex-direction: column; flex: 1; overflow-y: auto; }
+        .sub-panel.active { display: flex !important; }
+
+        /* Yaratma barları */
+        .creation-bar { padding: 10px; background: #fff; border-bottom: 1px solid #e9edef; display: flex; flex-direction: column; gap: 5px; }
+        .creation-row { display: flex; gap: 5px; }
+        .creation-bar input { flex:1; padding: 8px 12px; border: 1px solid #e9edef; border-radius: 15px; outline: none; background: #f0f2f5; }
+        .creation-bar button { background: var(--btn-color); color: white; border: none; padding: 0 12px; border-radius: 15px; cursor: pointer; font-weight: bold; }
+        
+        /* Siyahılar */
+        #chats-list, #status-list { list-style: none; flex: 1; overflow-y: auto; }
+        .chat-item, .status-item { padding: 12px 15px; border-bottom: 1px solid #f0f2f5; cursor: pointer; display: flex; align-items: center; gap: 12px; }
+        .chat-item:hover, .status-item:hover { background: #f0f2f5; }
+        .chat-item-info, .status-item-info { display: flex; flex-direction: column; flex: 1; gap: 3px; overflow: hidden; }
+        .title { font-weight: 600; font-size: 15px; }
+        .last-msg, .status-time { font-size: 13px; color: #667781; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* Sağ Panel */
+        #main-chat { flex: 1; display: flex; flex-direction: column; background: #efeae2; position: relative; }
+        #chat-header { background: #f0f2f5; padding: 10px 16px; font-weight: 600; font-size: 16px; border-bottom: 1px solid #e9edef; display: flex; justify-content: space-between; align-items: center; }
+        .header-chat-title { display: flex; align-items: center; gap: 10px; }
+        .header-actions { display: flex; gap: 15px; font-size: 20px; }
+        .header-actions span { cursor: pointer; padding: 5px; }
+        #messages-container { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 6px; }
+        
+        /* Mesaj Şarları */
+        .msg { padding: 8px 12px; border-radius: 8px; max-width: 65%; font-size: 15px; display: flex; flex-direction: column; box-shadow: 0 1px 1px rgba(0,0,0,0.08); word-wrap: break-word; }
+        .sent { background: #d9fdd3; align-self: flex-end; border-top-right-radius: 0; }
+        .rcv { background: #ffffff; align-self: flex-start; border-top-left-radius: 0; }
+        .msg-sender { font-size: 11px; color: var(--main-color); font-weight: bold; margin-bottom: 2px; }
+        .msg .time { font-size: 10px; color: #667781; text-align: right; margin-top: 4px; }
+        .call-link, .map-link, .status-link { color: #039be5; text-decoration: none; font-weight: bold; display: block; margin-top: 5px; }
+        audio { max-width: 240px; margin-top: 5px; }
+        .msg-img { max-width: 100%; max-height: 250px; border-radius: 5px; margin-top: 5px; object-fit: cover; cursor: pointer; }
+
+        /* Yazışma Girişi */
+        #input-area { background: #f0f2f5; padding: 10px; display: flex; align-items: center; gap: 8px; }
+        #msg-input { flex: 1; padding: 12px; border: none; border-radius: 8px; outline: none; font-size: 15px; }
+        .action-btn { width: 40px; height: 40px; border-radius: 50%; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; border: none; color: #54656f; background: transparent; }
+        #send-btn { background: var(--btn-color); color: white; }
+        #audio-btn { background: #34b7f1; color: white; }
+        #audio-btn.recording { background: #ea0038; animation: pulse 1s infinite; }
+        .attach-btn { font-size: 22px; color: #54656f; cursor: pointer; padding: 0 5px; }
+
+        /* AYARLAR MENYUSU */
+        #settings-panel { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: white; z-index: 10; display: none; flex-direction: column; padding: 20px; }
+        #settings-panel h3 { margin-bottom: 20px; color: var(--main-color); display: flex; justify-content: space-between; }
+        .setting-item { margin-bottom: 20px; }
+        .setting-item label { display: block; font-weight: 600; margin-bottom: 8px; font-size: 14px; }
+        .setting-item select, .setting-item input[type="text"] { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px; outline: none; }
+        .file-upload-btn { display: inline-block; padding: 10px 15px; background: #f0f2f5; border: 1px solid #ccc; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px; text-align: center; width: 100%; }
+        input[type="file"] { display: none; }
+        .theme-options { display: flex; gap: 10px; margin-top: 5px; }
+        .theme-circle { width: 30px; height: 30px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; }
+
+        /* DURUM BAXIŞ MODAL */
+        #status-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 1000; display: none; flex-direction: column; justify-content: center; align-items: center; color: white; padding: 20px; }
+        #status-modal-close { position: absolute; top: 20px; right: 20px; font-size: 40px; cursor: pointer; user-select: none; }
+        #status-modal-content { max-width: 90%; max-height: 70vh; margin-bottom: 20px; border-radius: 8px; object-fit: contain; }
+        #status-modal-text { font-size: 22px; text-align: center; font-weight: bold; max-width: 500px; word-wrap: break-word; line-height: 1.5; }
+
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+        @media (max-width: 768px) {
+            #side-panel { width: 100%; }
+            #main-chat { display: none; width: 100%; }
+            .back-btn { display: inline-block; margin-right: 10px; color: var(--main-color); font-weight: bold; cursor: pointer; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <div class="login-box">
+            <h2 id="lang-login-title">WhatsApp-a Giriş</h2>
+            <input type="tel" id="my-phone" placeholder="Telefon nömrəniz">
+            <button onclick="login()" id="lang-login-btn">Daxil Ol</button>
+        </div>
+    </div>
+
+    <div id="app-container">
+        <div id="side-panel">
+            <header>
+                <div class="header-left">
+                    <img id="display-avatar" class="avatar-img" src="https://www.w3schools.com/howto/img_avatar.png">
+                    <span id="user-display">WhatsApp</span>
+                </div>
+                <div class="header-right">
+                    <span onclick="openSettings()">⚙️</span>
+                    <span onclick="logout()">🚪</span>
+                </div>
+            </header>
+            
+            <div class="tab-bar">
+                <div id="tab-chats" class="tab-btn active" onclick="switchTab('chats')">CHATS</div>
+                <div id="tab-status" class="tab-btn" onclick="switchTab('status')">STATUS</div>
+            </div>
+
+            <div class="panel-content">
+                <div id="panel-chats" class="sub-panel active">
+                    <div class="creation-bar">
+                        <div class="creation-row">
+                            <input type="text" id="target-phone" placeholder="Nömrə və ya Qrup adı...">
+                            <button onclick="startNewChat()" id="lang-add-btn">Aç</button>
+                        </div>
+                    </div>
+                    <ul id="chats-list"></ul>
+                </div>
+
+                <div id="panel-status" class="sub-panel">
+                    <div class="creation-bar">
+                        <input type="text" id="status-text-input" placeholder="Durum yazısı və ya Link...">
+                        <div class="creation-row">
+                            <label class="file-upload-btn" style="flex:1; padding: 6px;">
+                                📷 Şəkil Seç
+                                <input type="file" id="status-file-input" accept="image/*">
+                            </label>
+                            <button onclick="postStatus()">Paylaş</button>
+                        </div>
+                    </div>
+                    <ul id="status-list"></ul>
+                </div>
+            </div>
+        </div>
+
+        <div id="main-chat">
+            
+            <div id="settings-panel">
+                <h3><span id="lang-set-title">Ayarlar</span> <span style="cursor:pointer" onclick="closeSettings()">×</span></h3>
+                <div class="setting-item">
+                    <label id="lang-label-lang">Tətbiq Dili</label>
+                    <select id="setting-lang" onchange="changeLanguage(this.value)">
+                        <option value="az">Azərbaycanca</option>
+                        <option value="tr">Türkçe</option>
+                        <option value="en">English</option>
+                        <option value="ru">Русский</option>
+                    </select>
+                </div>
+                <div class="setting-item">
+                    <label id="lang-label-avatar">Profil Şəkli</label>
+                    <label class="file-upload-btn">
+                        📁 <span id="lang-upload-text">Qalereyadan Şəkil Seç</span>
+                        <input type="file" id="avatar-file-input" accept="image/*" onchange="uploadAvatarFile(this)">
+                    </label>
+                </div>
+                <div class="setting-item">
+                    <label id="lang-label-theme">Mövzu Rəngi</label>
+                    <div class="theme-options">
+                        <div class="theme-circle" style="background:#008069;" onclick="setTheme('#008069','#00a884')"></div>
+                        <div class="theme-circle" style="background:#005c97;" onclick="setTheme('#005c97','#0083b0')"></div>
+                        <div class="theme-circle" style="background:#111b21;" onclick="setTheme('#111b21','#202c33')"></div>
+                        <div class="theme-circle" style="background:#d32f2f;" onclick="setTheme('#d32f2f','#f44336')"></div>
+                        <div class="theme-circle" style="background:#e91e63;" onclick="setTheme('#e91e63','#ff4081')"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="chat-header">
+                <div class="header-chat-title">
+                    <span class="back-btn" onclick="goBack()">←</span>
+                    <img id="active-chat-avatar" class="avatar-img" src="https://www.w3schools.com/howto/img_avatar.png" style="display: none; width: 35px; height: 35px;">
+                    <span id="active-chat-title">Çat seçin</span>
+                </div>
+                <div class="header-actions" id="call-actions" style="display: none;">
+                    <span onclick="startCall('voice')">📞</span>
+                    <span onclick="startCall('video')">📹</span>
+                </div>
+            </div>
+            
+            <div id="messages-container"></div>
+            
+            <div id="input-area" style="display: none;">
+                <span class="attach-btn" onclick="sendLocation()" title="Konum Göndər">📍</span>
+                <label class="attach-btn" title="Şəkil Göndər">
+                    📷
+                    <input type="file" accept="image/*" onchange="sendImageMessage(this)">
+                </label>
+                <button id="audio-btn" class="action-btn" onclick="toggleAudioRecord()">🎙️</button>
+                <input type="text" id="msg-input" placeholder="Mesaj yazın...">
+                <button id="send-btn" class="action-btn" onclick="sendMsg()">➤</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="status-modal">
+        <span id="status-modal-close" onclick="closeStatusModal()">×</span>
+        <img id="status-modal-content" src="" style="display:none;">
+        <div id="status-modal-text"></div>
+    </div>
+
+    <script>
+        // Məlumatları Firebase əvəzinə LocalStorage-də saxlayan mükəmməl simulyasiya
+        let myNumber = "";
+        let activeChatPartner = "";
+        let isGroup = false;
+        let mediaRecorder, audioChunks = [], isRecording = false;
+
+        // Yaddaş bazası strukturu yaradılması
+        if(!localStorage.getItem("mock_rooms")) localStorage.setItem("mock_rooms", JSON.stringify({}));
+        if(!localStorage.getItem("mock_status")) localStorage.setItem("mock_status", JSON.stringify([]));
+        if(!localStorage.getItem("mock_avatars")) localStorage.setItem("mock_avatars", JSON.stringify({}));
+        if(!localStorage.getItem("mock_user_chats")) localStorage.setItem("mock_user_chats", JSON.stringify({}));
+
+        const languages = {
+            az: { loginT: "WhatsApp-a Giriş", loginB: "Daxil Ol", addB: "Aç", setT: "Ayarlar", placeholder: "Mesaj yazın...", choice: "Çat seçin", recS: "🎙️ Səsli mesaj", callS: "📞 Zəng...", imgS: "📷 Foto", locS: "📍 Konum", groupIcon: "👥 Qrup:" },
+            tr: { loginT: "WhatsApp Giriş", loginB: "Giriş Yap", addB: "Aç", setT: "Ayarlar", placeholder: "Mesaj yazın...", choice: "Sohbet seçin", recS: "🎙️ Sesli mesaj", callS: "📞 Arama...", imgS: "📷 Fotoğraf", locS: "📍 Konum", groupIcon: "👥 Grup:" },
+            en: { loginT: "WhatsApp Login", loginB: "Login", addB: "Open", setT: "Settings", placeholder: "Type a message...", choice: "Select a chat", recS: "🎙️ Voice message", callS: "📞 Call...", imgS: "📷 Photo", locS: "📍 Location", groupIcon: "👥 Group:" },
+            ru: { loginT: "Вход в WhatsApp", loginB: "Войти", addB: "Открыть", setT: "Настройки", placeholder: "Напишите...", choice: "Выберите чат", recS: "🎙️ Голос. сообщение", callS: "📞 Звонок...", imgS: "📷 Фотография", locS: "📍 Локация", groupIcon: "👥 Группа:" }
+        };
+        let currentLang = "az";
+
+        window.onload = function() {
+            const savedPhone = localStorage.getItem("whatsapp_my_phone");
+            if(savedPhone) {
+                myNumber = savedPhone;
+                document.getElementById("login-screen").style.display = "none";
+                document.getElementById("user-display").innerText = myNumber;
+                updateAvatarUI();
+                loadChatList();
+                listenStatus();
+            }
+        }
+
+        window.login = function() {
+            const num = document.getElementById("my-phone").value.trim();
+            if(num !== "") {
+                localStorage.setItem("whatsapp_my_phone", num);
+                myNumber = num;
+                document.getElementById("login-screen").style.display = "none";
+                document.getElementById("user-display").innerText = myNumber;
+                updateAvatarUI();
+                loadChatList();
+                listenStatus();
+            }
+        }
+
+        window.logout = function() { localStorage.removeItem("whatsapp_my_phone"); location.reload(); }
+        window.openSettings = function() { document.getElementById("settings-panel").style.display = "flex"; }
+        window.closeSettings = function() { document.getElementById("settings-panel").style.display = "none"; }
+        
+        window.switchTab = function(tab) {
+            document.getElementById("tab-chats").classList.remove("active");
+            document.getElementById("tab-status").classList.remove("active");
+            document.getElementById("panel-chats").style.setProperty('display', 'none', 'important');
+            document.getElementById("panel-status").style.setProperty('display', 'none', 'important');
+            
+            document.getElementById("tab-" + tab).classList.add("active");
+            document.getElementById("panel-" + tab).style.setProperty('display', 'flex', 'important');
+        }
+
+        function updateAvatarUI() {
+            const avatars = JSON.parse(localStorage.getItem("mock_avatars"));
+            if(avatars[myNumber]) document.getElementById("display-avatar").src = avatars[myNumber];
+        }
+
+        window.uploadAvatarFile = function(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById("display-avatar").src = e.target.result;
+                    const avatars = JSON.parse(localStorage.getItem("mock_avatars"));
+                    avatars[myNumber] = e.target.result;
+                    localStorage.setItem("mock_avatars", JSON.stringify(avatars));
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        // DURUM PAYLAŞMA VƏ LİNK FİLTERİ
+        window.postStatus = function() {
+            const text = document.getElementById("status-text-input").value.trim();
+            const fileInput = document.getElementById("status-file-input");
+            
+            if(text === "" && (!fileInput.files || !fileInput.files[0])) return;
+
+            const timeNow = Date.now();
+            const processAndPost = (imgBase64 = "") => {
+                const statuses = JSON.parse(localStorage.getItem("mock_status"));
+                statuses.push({
+                    sender: myNumber,
+                    text: text,
+                    image: imgBase64,
+                    timestamp: timeNow
+                });
+                localStorage.setItem("mock_status", JSON.stringify(statuses));
+                document.getElementById("status-text-input").value = "";
+                fileInput.value = "";
+                listenStatus();
+                alert("
